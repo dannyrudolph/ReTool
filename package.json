@@ -4,7 +4,9 @@
   "description": "ReTool — a marketplace for machine shops to list and trade cutting tools.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "deploy": "wrangler deploy",
+    "preview": "wrangler dev"
   },
   "engines": {
     "node": ">=22.5"
@@ -14,5 +16,8 @@
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
     "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.94.0"
   }
 }
