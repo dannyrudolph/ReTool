@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0c10" />
+  <title>Inbox — ReTool</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <nav class="nav">
+    <div class="brand"><span>Re</span>Tool</div>
+    <a class="nav-link" href="/">Browse</a>
+    <a class="nav-link" href="/post">Post</a>
+    <a class="nav-link" href="/inbox">Inbox</a>
+    <div class="spacer"></div>
+  </nav>
+
+  <main class="container narrow">
+    <h1>Inbox</h1>
+    <p class="subtitle">Enter your email to view conversations about listings you posted or messages you sent.</p>
+
+    <form id="emailForm">
+      <div class="row">
+        <div>
+          <label for="email">Your email</label>
+          <input id="email" type="email" placeholder="you@yourshop.com" required
+                 autocomplete="email" inputmode="email" />
+        </div>
+        <div>
+          <label for="myShopName">Your shop name (for replies)</label>
+          <input id="myShopName" type="text" autocomplete="organization" />
+        </div>
+      </div>
+      <button class="btn btn-full" type="submit">View inbox</button>
+    </form>
+
+    <div id="msg" style="margin-top:16px;"></div>
+    <div id="threads" style="margin-top:8px;"></div>
+  </main>
+
+  <script src="/app.js"></script>
+  <script>
+    const msg = $('#msg');
+    const threadsEl = $('#threads');
+
+    $('#email').value = Identity.email;
+    $('#myShopName').value = Identity.shopName;
+
+    $('#emailForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      Identity.email = $('#email').value.trim();
+      Identity.shopName = $('#myShopName').value.trim();
+      load();
+    });
+
+    async function load() {
+      const email = Identity.email;
+      if (!email) return;
+      threadsEl.innerHTML = '<div class="empty">Loading…</div>';
+      try {
+        const { threads } = await api('/api/inbox?email=' + encodeURIComponent(email));
+        if (!threads.length) {
+          threadsEl.innerHTML = `
+            <div class="empty">
+              No conversations yet for <b>${escapeHtml(email)}</b>.<br/>
+              <a href="/">Browse listings</a> to start one, or <a href="/post">post a tool</a>.
+            </div>`;
+          return;
+        }
+        threadsEl.innerHTML = threads.map(renderThread).join('');
+        wireReplies();
+        for (const t of threads) {
+          if (t.unread > 0) {
+            try {
+              await api('/api/inbox/mark-read', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, listing_id: t.listing_id, other_email: t.other_email }),
+              });
+            } catch (_) {}
+          }
+        }
+      } catch (e) {
+        showNotice(msg, 'error', escapeHtml(e.message));
+        threadsEl.innerHTML = '';
+      }
+    }
+
+    function renderThread(t) {
+      const msgs = t.messages.map((m) => `
+        <div class="msg ${m.is_mine ? 'mine' : ''}">
+          <div class="who">${escapeHtml(m.from_shop_name)} <span style="opacity:0.7;">· ${fmtDate(m.created_at)}</span></div>
+          <div style="white-space:pre-wrap;">${escapeHtml(m.body)}</div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="thread" data-listing="${t.listing_id}" data-other="${escapeHtml(t.other_email)}">
+          <div class="thread-header">
+            <div class="meta">
+              <div class="who">${escapeHtml(t.other_shop_name || t.other_email)}</div>
+              <div class="sub">
+                Re: <a href="/listing?id=${t.listing_id}">${escapeHtml(t.listing_summary)}</a>
+                · ${escapeHtml(t.other_email)}
+              </div>
+            </div>
+            ${t.unread > 0 ? `<div class="unread">${t.unread} new</div>` : ''}
+          </div>
+          <div class="messages">${msgs}</div>
+          <form class="reply">
+            <textarea placeholder="Type a reply…" required></textarea>
+            <button class="btn" type="submit">Reply</button>
+          </form>
+        </div>`;
+    }
+
+    function wireReplies() {
+      $$('.thread').forEach((threadEl) => {
+        const form = threadEl.querySelector('form.reply');
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const textarea = form.querySelector('textarea');
+          const body = textarea.value.trim();
+          if (!body) return;
+          const myShopName = Identity.shopName || $('#myShopName').value.trim();
+          if (!myShopName) {
+            alert('Enter your shop name above before replying.');
+            return;
+          }
+          try {
+            await api('/api/messages/reply', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                listing_id: Number(threadEl.dataset.listing),
+                my_email: Identity.email,
+                my_shop_name: myShopName,
+                other_email: threadEl.dataset.other,
+                body,
+              }),
+            });
+            textarea.value = '';
+            load();
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+      });
+    }
+
+    if (Identity.email) load();
+  </script>
+</body>
+</html>
