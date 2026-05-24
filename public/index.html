@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0c10" />
+  <title>ReTool — Machine Shop Tool Exchange</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <nav class="nav">
+    <div class="brand"><span>Re</span>Tool</div>
+    <a class="nav-link" href="/">Browse</a>
+    <a class="nav-link" href="/post">Post</a>
+    <a class="nav-link" href="/inbox">Inbox</a>
+    <div class="spacer"></div>
+  </nav>
+
+  <main class="container">
+    <h1>Browse listed tools</h1>
+    <p class="subtitle">Cutting tools other shops no longer need — available for trade or sale.</p>
+
+    <datalist id="manufacturers-list"></datalist>
+
+    <div class="search-bar">
+      <input id="q" type="search" placeholder="Search by manufacturer, part number, EDP, tool type…"
+             list="manufacturers-list" autocomplete="off" />
+      <select id="tool_type">
+        <option value="">All tool types</option>
+        <option>End Mill</option>
+        <option>Ball End Mill</option>
+        <option>Drill</option>
+        <option>Spot Drill</option>
+        <option>Reamer</option>
+        <option>Tap</option>
+        <option>Insert</option>
+        <option>Boring Bar</option>
+        <option>Chamfer Mill</option>
+        <option>Thread Mill</option>
+      </select>
+      <button class="btn" id="searchBtn">Search</button>
+    </div>
+
+    <div id="results"></div>
+  </main>
+
+  <script src="/manufacturers.js"></script>
+  <script src="/app.js"></script>
+  <script>
+    const results = $('#results');
+
+    async function load() {
+      const q = $('#q').value.trim();
+      const tool_type = $('#tool_type').value;
+      const params = new URLSearchParams();
+      if (q) params.set('q', q);
+      if (tool_type) params.set('tool_type', tool_type);
+
+      results.innerHTML = '<div class="empty">Loading…</div>';
+      try {
+        const { listings } = await api('/api/listings?' + params.toString());
+        if (!listings.length) {
+          results.innerHTML = `
+            <div class="empty">
+              No listings match. <a href="/post">Be the first to post one →</a>
+            </div>`;
+          return;
+        }
+        results.innerHTML = '<div class="cards">' + listings.map(renderCard).join('') + '</div>';
+      } catch (e) {
+        showNotice(results, 'error', escapeHtml(e.message));
+      }
+    }
+
+    function renderCard(l) {
+      const photo = l.photo_url
+        ? `<div class="photo" style="background-image:url('${escapeHtml(l.photo_url)}')"></div>`
+        : `<div class="photo">No photo</div>`;
+      const meta = [];
+      if (l.flutes) meta.push(`${l.flutes} flute`);
+      if (l.diameter) meta.push(`⌀ ${escapeHtml(l.diameter)}`);
+      if (l.material) meta.push(escapeHtml(l.material));
+      if (l.coating) meta.push(escapeHtml(l.coating));
+      const condition = l.condition ? `<span class="tag gray">${escapeHtml(l.condition)}</span>` : '';
+      const aiBadge = l.ai_filled ? `<span class="tag">AI-filled</span>` : '';
+      // Qty pill — only show if more than 1 available (1 is the boring default).
+      const qty = (l.quantity && l.quantity > 1)
+        ? `<span class="tag" style="background:#1d3a6b; color:#cce0ff;">Qty ${l.quantity}</span>`
+        : '';
+      // Asking-price line if present.
+      const price = l.asking_price
+        ? `<div style="margin-top:4px; color:var(--text); font-weight:600;">${escapeHtml(l.asking_price)}</div>`
+        : '';
+      return `
+        <a class="card" href="/listing?id=${l.id}">
+          ${photo}
+          <div class="body">
+            <div class="manufacturer">${escapeHtml(l.manufacturer)}</div>
+            <div class="part">${escapeHtml(l.part_number || l.edp || '—')}</div>
+            ${l.tool_type ? `<div class="type">${escapeHtml(l.tool_type)}</div>` : ''}
+            <div class="meta">${meta.map(m => `<span>${m}</span>`).join('')}</div>
+            ${price}
+            <div style="margin-top:8px;">${qty} ${condition} ${aiBadge}</div>
+          </div>
+          <div class="footer">
+            <span>${escapeHtml(l.shop_name)}</span>
+            <span>${fmtDate(l.created_at)}</span>
+          </div>
+        </a>`;
+    }
+
+    $('#searchBtn').addEventListener('click', load);
+    $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
+    $('#tool_type').addEventListener('change', load);
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0c10" />
+  <title>Post a tool — ReTool</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <nav class="nav">
+    <div class="brand"><span>Re</span>Tool</div>
+    <a class="nav-link" href="/">Browse</a>
+    <a class="nav-link" href="/post">Post</a>
+    <a class="nav-link" href="/inbox">Inbox</a>
+    <div class="spacer"></div>
+  </nav>
+
+  <main class="container narrow">
+    <h1>Post a tool</h1>
+    <p class="subtitle">
+      List a cutting tool your shop no longer needs. Enter manufacturer + part number (or EDP),
+      then tap <b>Auto-fill specs</b> to have AI populate the details — review before submitting.
+    </p>
+
+    <div id="msg"></div>
+
+    <datalist id="manufacturers-list"></datalist>
+
+    <form id="postForm" enctype="multipart/form-data">
+      <h2>Your shop</h2>
+      <div class="row">
+        <div>
+          <label for="shop_name">Shop name *</label>
+          <input id="shop_name" name="shop_name" type="text" required autocomplete="organization" />
+        </div>
+        <div>
+          <label for="shop_email">Contact email *</label>
+          <input id="shop_email" name="shop_email" type="email" required autocomplete="email" inputmode="email" />
+        </div>
+      </div>
+
+      <h2>The tool</h2>
+      <div class="row three">
+        <div>
+          <label for="manufacturer">Manufacturer *</label>
+          <input id="manufacturer" name="manufacturer" type="text" required
+                 list="manufacturers-list"
+                 autocomplete="off" autocapitalize="words"
+                 placeholder="Start typing… e.g., Harvey Tool" />
+        </div>
+        <div>
+          <label for="part_number">Part number</label>
+          <input id="part_number" name="part_number" type="text"
+                 autocomplete="off" autocapitalize="characters" spellcheck="false"
+                 placeholder="e.g., 50412-C3" />
+        </div>
+        <div>
+          <label for="edp">EDP / Item code</label>
+          <input id="edp" name="edp" type="text"
+                 autocomplete="off" autocapitalize="characters" spellcheck="false"
+                 placeholder="optional" />
+        </div>
+      </div>
+      <p class="help">Provide a part number OR an EDP — both is great, either is enough.</p>
+
+      <div style="margin: 8px 0 16px;">
+        <button type="button" class="btn secondary btn-full" id="autofillBtn">⚡ Auto-fill specs with AI</button>
+        <div id="autofillStatus" class="help" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="row three">
+        <div>
+          <label for="tool_type">Tool type</label>
+          <input id="tool_type" name="tool_type" type="text" placeholder="End Mill, Drill, Tap…" />
+        </div>
+        <div>
+          <label for="flutes">Flutes</label>
+          <input id="flutes" name="flutes" type="number" min="1" max="20" inputmode="numeric" />
+        </div>
+        <div>
+          <label for="diameter">Cutting diameter</label>
+          <input id="diameter" name="diameter" type="text" placeholder='3/8" or 10 mm' />
+        </div>
+      </div>
+      <div class="row three">
+        <div>
+          <label for="material">Tool material</label>
+          <input id="material" name="material" type="text" placeholder="Solid carbide" />
+        </div>
+        <div>
+          <label for="coating">Coating</label>
+          <input id="coating" name="coating" type="text" placeholder="AlTiN" />
+        </div>
+        <div>
+          <label for="shank_diameter">Shank ⌀</label>
+          <input id="shank_diameter" name="shank_diameter" type="text" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="length_overall">Overall length</label>
+          <input id="length_overall" name="length_overall" type="text" />
+        </div>
+        <div>
+          <label for="length_of_cut">Length of cut</label>
+          <input id="length_of_cut" name="length_of_cut" type="text" />
+        </div>
+      </div>
+      <div class="row full">
+        <div>
+          <label for="application">Application</label>
+          <input id="application" name="application" type="text" placeholder="e.g., Roughing 6061 aluminum" />
+        </div>
+      </div>
+
+      <h2>Trade details</h2>
+      <div class="row three">
+        <div>
+          <label for="condition">Condition</label>
+          <select id="condition" name="condition">
+            <option value="">—</option>
+            <option>New, in package</option>
+            <option>New, opened</option>
+            <option>Used — like new</option>
+            <option>Used — good</option>
+            <option>Used — resharpened</option>
+            <option>Used — well-worn</option>
+          </select>
+        </div>
+        <div>
+          <label for="quantity">Quantity</label>
+          <input id="quantity" name="quantity" type="number" min="1" value="1" inputmode="numeric" />
+        </div>
+        <div>
+          <label for="asking_price">Asking price</label>
+          <input id="asking_price" name="asking_price" type="text" placeholder='$50/ea or "make offer"' />
+        </div>
+      </div>
+      <div class="row full">
+        <div>
+          <label for="trade_preferences">Trade preferences</label>
+          <input id="trade_preferences" name="trade_preferences" type="text" placeholder='e.g., "Looking for 1/4" carbide end mills"' />
+        </div>
+      </div>
+      <div class="row full">
+        <div>
+          <label for="notes">Notes</label>
+          <textarea id="notes" name="notes" placeholder="Anything else other shops should know…"></textarea>
+        </div>
+      </div>
+      <div class="row full">
+        <div>
+          <label for="photo">Photo (optional, max 8 MB)</label>
+          <input id="photo" name="photo" type="file" accept="image/*" capture="environment" />
+          <div class="help">On a phone this opens your camera. On desktop it picks a file.</div>
+        </div>
+      </div>
+
+      <input type="hidden" name="ai_filled" id="ai_filled" value="false" />
+
+      <button type="submit" class="btn btn-full" id="submitBtn">Post listing</button>
+    </form>
+  </main>
+
+  <script src="/manufacturers.js"></script>
+  <script src="/app.js"></script>
+  <script>
+    const msg = $('#msg');
+
+    if (Identity.email) $('#shop_email').value = Identity.email;
+    if (Identity.shopName) $('#shop_name').value = Identity.shopName;
+
+    $('#autofillBtn').addEventListener('click', async () => {
+      const manufacturer = $('#manufacturer').value.trim();
+      const part_number = $('#part_number').value.trim();
+      const edp = $('#edp').value.trim();
+      const status = $('#autofillStatus');
+      if (!manufacturer || (!part_number && !edp)) {
+        status.textContent = 'Enter a manufacturer and a part number or EDP first.';
+        status.style.color = 'var(--danger)';
+        return;
+      }
+      status.style.color = 'var(--text-dim)';
+      status.innerHTML = 'Searching the web for spec sheet… <span style="opacity:0.6">(this usually takes 5–15s)</span>';
+      $('#autofillBtn').disabled = true;
+
+      // Tick a dot animation while waiting so user knows it's working.
+      let dots = 0;
+      const baseMsg = 'Searching the web for spec sheet';
+      const ticker = setInterval(() => {
+        dots = (dots + 1) % 4;
+        status.innerHTML = `${baseMsg}${'.'.repeat(dots)} <span style="opacity:0.6">(5–15s)</span>`;
+      }, 600);
+
+      try {
+        const { specs, search_trail, web_search_used } = await api('/api/autofill', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ manufacturer, part_number, edp }),
+        });
+        clearInterval(ticker);
+
+        const fields = ['tool_type','application','material','coating','flutes','diameter','length_overall','length_of_cut','shank_diameter'];
+        let filled = 0;
+        for (const f of fields) {
+          if (specs[f] !== null && specs[f] !== undefined && specs[f] !== '') {
+            const el = $('#' + f);
+            if (el && !el.value) { el.value = specs[f]; filled++; }
+          }
+        }
+
+        // Pre-fill the asking-price field with the AI's new-retail estimate (only if empty).
+        // Marked clearly so the seller knows it's a suggestion, not a quote.
+        if (specs.new_retail_estimate) {
+          const priceEl = $('#asking_price');
+          if (priceEl && !priceEl.value) {
+            priceEl.value = specs.new_retail_estimate + ' (AI estimate — adjust based on condition)';
+            filled++;
+          }
+        }
+
+        // Build notes addendum from AI notes + source URL + value basis.
+        const noteParts = [];
+        if (specs.notes) noteParts.push('AI notes: ' + specs.notes);
+        if (specs.value_basis) noteParts.push('Price basis: ' + specs.value_basis);
+        if (specs.source_url) noteParts.push('Source: ' + specs.source_url);
+        if (noteParts.length) {
+          const cur = $('#notes').value;
+          $('#notes').value = (cur ? cur + '\n\n' : '') + noteParts.join('\n');
+        }
+
+        $('#ai_filled').value = 'true';
+        const conf = specs.confidence || 'unknown';
+        const confColor = conf === 'high' ? 'var(--good)' : conf === 'low' ? 'var(--warn)' : 'var(--text-dim)';
+
+        let html = `<span style="color:${confColor}">✓ Filled ${filled} field(s) — confidence: <b>${conf}</b>.</span> Please review before posting.`;
+        if (specs.new_retail_estimate) {
+          html += `<br/><span style="color:var(--accent)">💲 New retail estimate: <b>${escapeHtml(specs.new_retail_estimate)}</b></span>`;
+          if (specs.value_basis) html += ` <span style="color:var(--text-dim); font-size:12px;">— ${escapeHtml(specs.value_basis)}</span>`;
+        }
+        if (specs.source_url) {
+          html += `<br/><span style="color:var(--text-dim)">Source: <a href="${escapeHtml(specs.source_url)}" target="_blank" rel="noopener">${escapeHtml(specs.source_url)}</a></span>`;
+        }
+        if (web_search_used && search_trail && search_trail.length) {
+          const queries = search_trail.filter(s => s.query).map(s => s.query);
+          if (queries.length) {
+            html += `<br/><span style="color:var(--text-dim); font-size:12px;">Searched: ${queries.map(escapeHtml).join(' · ')}</span>`;
+          }
+        }
+        status.innerHTML = html;
+      } catch (e) {
+        clearInterval(ticker);
+        status.style.color = 'var(--danger)';
+        status.textContent = e.message;
+      } finally {
+        $('#autofillBtn').disabled = false;
+      }
+    });
+
+    $('#postForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.innerHTML = '';
+      $('#submitBtn').disabled = true;
+      try {
+        const fd = new FormData(e.target);
+        const { listing } = await api('/api/listings', { method: 'POST', body: fd });
+        Identity.email = $('#shop_email').value.trim();
+        Identity.shopName = $('#shop_name').value.trim();
+        window.location.href = '/listing?id=' + listing.id + '&posted=1';
+      } catch (err) {
+        showNotice(msg, 'error', escapeHtml(err.message));
+        $('#submitBtn').disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
